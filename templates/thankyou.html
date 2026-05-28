@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- HEBREW: page title -->
+  <title>Thank You — {{ event.title }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-rose-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-8 text-center">
+
+    <div class="text-5xl mb-4">{{ "💍" if attending else "💌" }}</div>
+
+    <!-- HEBREW: "Thank you, [name]!" -->
+    <h1 class="text-2xl font-serif text-rose-800 mb-3">Thank you, {{ name }}!</h1>
+
+    {% if attending %}
+      <!-- HEBREW: attending confirmation message -->
+      <p class="text-gray-600">We're so excited to celebrate with you.</p>
+    {% else %}
+      <!-- HEBREW: declining message -->
+      <p class="text-gray-600">We'll miss you, but thank you for letting us know.</p>
+    {% endif %}
+
+    <p class="text-sm text-gray-400 mt-6">
+      {{ event.title }}{% if event.event_date %} — {{ event.event_date }}{% endif %}
+    </p>
+
+  </div>
+</body>
+</html>

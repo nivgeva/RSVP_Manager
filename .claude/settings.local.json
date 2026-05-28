@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.railway.app)",
+      "Bash(.venv/Scripts/pip show *)",
+      "Bash(pip show *)"
+    ]
+  }
+}

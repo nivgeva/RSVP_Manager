@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- HEBREW: page title -->
+  <title>RSVP — {{ event.title }}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-rose-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-8">
+
+    <!-- INVITATION IMAGE — upload via the admin event settings page -->
+    {% if event.image_data %}
+    <img
+      src="/events/{{ event.id }}/image"
+      alt="{{ event.title }}"
+      class="w-full rounded-xl mb-6 object-cover"
+    >
+    {% endif %}
+
+    <!-- Header -->
+    <!-- HEBREW: couple/event name and subtitle text -->
+    <h1 class="text-3xl font-serif text-center text-rose-800 mb-1">{{ event.title }}</h1>
+    {% if event.event_date %}
+    <p class="text-center text-gray-500 mb-4">{{ event.event_date }}</p>
+    {% endif %}
+    <!-- HEBREW: "Please let us know if you'll be joining us!" -->
+    <p class="text-center text-gray-600 mb-8">Please let us know if you'll be joining us!</p>
+
+    <!-- Server-side error -->
+    {% if error %}
+    <div class="bg-red-50 border border-red-300 text-red-700 rounded-lg px-4 py-3 mb-6 text-sm text-center">
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- RSVP Form -->
+    <form id="rsvp-form" method="POST" action="/rsvp/{{ event.slug }}" class="space-y-6" novalidate>
+
+      <!-- Name -->
+      <div>
+        <!-- HEBREW: "Your full name" -->
+        <label class="block text-sm font-medium text-gray-700 mb-1">Your full name</label>
+        <input
+          type="text"
+          name="name"
+          required
+          value="{{ prefill_name or '' }}"
+          class="w-full border border-gray-300 rounded-lg px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-rose-300"
+          <!-- HEBREW: placeholder -->
+          placeholder="e.g. Jane Smith"
+        >
+      </div>
+
+      <!-- Attending radio tiles -->
+      <div>
+        <!-- HEBREW: "Will you be attending?" -->
+        <label class="block text-sm font-medium text-gray-700 mb-2">Will you be attending?</label>
+        <div class="grid grid-cols-2 gap-3">
+
+          <label id="tile-yes" class="
+            flex items-center justify-center text-center cursor-pointer
+            border-2 rounded-xl px-4 py-4 text-sm font-medium transition
+            {% if prefill_attending == 'yes' %}border-rose-500 bg-rose-50 text-rose-700{% else %}border-gray-200 text-gray-600 hover:border-rose-300 hover:bg-rose-50{% endif %}
+          ">
+            <input
+              type="radio" name="attending" value="yes" class="sr-only"
+              {% if prefill_attending == 'yes' %}checked{% endif %}
+              onchange="handleAttendingChange(this)"
+            >
+            <!-- HEBREW: "Joyfully accepts" -->
+            Joyfully accepts
+          </label>
+
+          <label id="tile-no" class="
+            flex items-center justify-center text-center cursor-pointer
+            border-2 rounded-xl px-4 py-4 text-sm font-medium transition
+            {% if prefill_attending == 'no' %}border-gray-500 bg-gray-100 text-gray-700{% else %}border-gray-200 text-gray-600 hover:border-gray-400 hover:bg-gray-50{% endif %}
+          ">
+            <input
+              type="radio" name="attending" value="no" class="sr-only"
+              {% if prefill_attending == 'no' %}checked{% endif %}
+              onchange="handleAttendingChange(this)"
+            >
+            <!-- HEBREW: "Regretfully declines" -->
+            Regretfully declines
+          </label>
+
+        </div>
+      </div>
+
+      <!-- Guest count (hidden until "Yes" selected) -->
+      <div id="guest-count-section" class="{% if prefill_attending != 'yes' %}hidden{% endif %}">
+        <!-- HEBREW: label text below -->
+        <label class="block text-sm font-medium text-gray-700 mb-1">
+          Number of guests under this name (including yourself)
+        </label>
+        <input
+          type="number"
+          id="guest-count-input"
+          name="guest_count"
+          min="1"
+          value="{{ request.form.get('guest_count', '') if prefill_attending == 'yes' else '' }}"
+          class="w-full border border-gray-300 rounded-lg px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-rose-300"
+          placeholder="1"
+        >
+        <!-- Hebrew validation error (shown by JS or echoed from server) -->
+        <span id="guest-count-error" class="hidden mt-1 text-red-500 text-sm block">
+          בבקשה הכנס מספר אורחים תקין
+        </span>
+      </div>
+
+      <!-- Submit -->
+      <!-- HEBREW: button text -->
+      <button
+        type="submit"
+        class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3 rounded-xl text-base transition"
+      >
+        Send RSVP
+      </button>
+
+    </form>
+  </div>
+
+  <script>
+    const yesRadio  = document.querySelector('input[value="yes"]');
+    const noRadio   = document.querySelector('input[value="no"]');
+    const tileYes   = document.getElementById('tile-yes');
+    const tileNo    = document.getElementById('tile-no');
+    const section   = document.getElementById('guest-count-section');
+    const input     = document.getElementById('guest-count-input');
+    const errorSpan = document.getElementById('guest-count-error');
+    const form      = document.getElementById('rsvp-form');
+
+    function handleAttendingChange(radio) {
+      const attending = radio.value === 'yes';
+      section.classList.toggle('hidden', !attending);
+      if (!attending) {
+        input.value = '';
+        errorSpan.classList.add('hidden');
+      }
+      tileYes.classList.toggle('border-rose-500', attending);
+      tileYes.classList.toggle('bg-rose-50',       attending);
+      tileYes.classList.toggle('text-rose-700',    attending);
+      tileYes.classList.toggle('border-gray-200',  !attending);
+      tileYes.classList.toggle('text-gray-600',    !attending);
+
+      tileNo.classList.toggle('border-gray-500',  !attending);
+      tileNo.classList.toggle('bg-gray-100',       !attending);
+      tileNo.classList.toggle('text-gray-700',     !attending);
+      tileNo.classList.toggle('border-gray-200',   attending);
+      tileNo.classList.toggle('text-gray-600',     attending);
+    }
+
+    form.addEventListener('submit', function(e) {
+      if (yesRadio && yesRadio.checked) {
+        const val = parseInt(input.value, 10);
+        if (!input.value || isNaN(val) || val < 1) {
+          e.preventDefault();
+          errorSpan.classList.remove('hidden');
+          input.focus();
+        } else {
+          errorSpan.classList.add('hidden');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

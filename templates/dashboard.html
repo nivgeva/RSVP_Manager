@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — RSVP Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Top nav -->
+  <nav class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center">
+    <span class="text-lg font-bold text-rose-700">RSVP Platform</span>
+    <div class="flex items-center gap-4">
+      <span class="text-sm text-gray-500">{{ admin.username }}</span>
+      <a href="/logout" class="text-sm text-gray-500 hover:text-gray-800 transition">Sign out</a>
+    </div>
+  </nav>
+
+  <main class="max-w-4xl mx-auto px-6 py-8">
+
+    <div class="flex justify-between items-center mb-6">
+      <h1 class="text-2xl font-bold text-gray-800">Your Events</h1>
+      <a
+        href="/events/new"
+        class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+      >
+        + New Event
+      </a>
+    </div>
+
+    {% if event_data %}
+    <div class="bg-white rounded-xl shadow overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-100 text-gray-500 uppercase text-xs">
+          <tr>
+            <th class="px-4 py-3 text-left">Event</th>
+            <th class="px-4 py-3 text-left">Date</th>
+            <th class="px-4 py-3 text-left">Guests Attending</th>
+            <th class="px-4 py-3 text-left">RSVP Link</th>
+            <th class="px-4 py-3 text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in event_data %}
+          <tr class="border-t border-gray-100 hover:bg-gray-50">
+            <td class="px-4 py-3 font-medium text-gray-800">
+              <a href="/events/{{ item.event.id }}" class="hover:text-rose-700 transition">
+                {{ item.event.title }}
+              </a>
+            </td>
+            <td class="px-4 py-3 text-gray-500">{{ item.event.event_date or "—" }}</td>
+            <td class="px-4 py-3 font-semibold text-rose-700">{{ item.total_guests }}</td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-400 font-mono truncate max-w-[180px]" id="link-{{ item.event.id }}">
+                  {{ base_url }}/rsvp/{{ item.event.slug }}
+                </span>
+                <button
+                  onclick="copyLink('{{ base_url }}/rsvp/{{ item.event.slug }}', this)"
+                  class="text-xs text-rose-600 hover:text-rose-800 whitespace-nowrap font-medium"
+                >Copy</button>
+              </div>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex gap-3">
+                <a href="/events/{{ item.event.id }}" class="text-xs text-blue-600 hover:underline">View</a>
+                <a href="/events/{{ item.event.id }}/edit" class="text-xs text-gray-600 hover:underline">Edit</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% else %}
+    <div class="bg-white rounded-xl shadow p-12 text-center text-gray-400">
+      <p class="text-4xl mb-4">💍</p>
+      <p class="text-lg font-medium text-gray-500 mb-1">No events yet</p>
+      <p class="text-sm mb-6">Create your first event to get a shareable RSVP link.</p>
+      <a
+        href="/events/new"
+        class="inline-block bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg transition"
+      >
+        Create your first event
+      </a>
+    </div>
+    {% endif %}
+
+  </main>
+
+  <script>
+    function copyLink(url, btn) {
+      navigator.clipboard.writeText(url).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('text-green-600');
+        btn.classList.remove('text-rose-600');
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove('text-green-600');
+          btn.classList.add('text-rose-600');
+        }, 1500);
+      });
+    }
+  </script>
+
+</body>
+</html>

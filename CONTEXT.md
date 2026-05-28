@@ -187,6 +187,9 @@ Every admin route that touches an event calls `_get_owned_event(event_id, admin,
 ### Slug generation
 `secrets.token_urlsafe(6)` produces ~8 URL-safe characters. Collision is checked against the DB in a while loop (practically never collides at small scale).
 
+### Environment variable validation
+`_require_env(name)` is a helper defined near the top of `main.py` (just after `load_dotenv()`). It replaces bare `os.environ["KEY"]` calls. If a variable is missing it raises a `RuntimeError` with a human-readable message explaining what file to create, what it should contain, and how to fix the UTF-8 BOM issue if the file exists but isn't being read. Used for both `DATABASE_URL` and `SECRET_KEY`.
+
 ---
 
 ## UI / Design Conventions
@@ -231,6 +234,8 @@ Every admin route that touches an event calls `_get_owned_event(event_id, admin,
 - **`postgres://` vs `postgresql://`**: Railway provides the former; SQLAlchemy requires the latter. Already handled in `main.py` startup.
 - **`python-multipart` is required** for FastAPI to parse any `Form()` or `UploadFile` field. It's in `requirements.txt` — removing it breaks all form submissions silently with a 422 error.
 - **`itsdangerous` must be in `requirements.txt`**: Used internally by `SessionMiddleware`. Missing it causes a startup crash.
+- **Jinja2 must stay pinned to `==3.1.2`**: Jinja2 3.1.4+ introduced a bug where the template globals dict is included directly in the LRU cache key tuple, making it unhashable. This causes a 500 Internal Server Error on every page load. Python 3.14 surfaces this with a clear `TypeError: cannot use 'tuple' as a dict key (unhashable type: 'dict')`; earlier Python versions crash the same way with a less obvious message. `requirements.txt` already pins `jinja2==3.1.2`. Do not upgrade Jinja2 without verifying the cache key bug is fixed upstream.
+- **UTF-8 BOM in `.env` files**: PowerShell's `Out-File -Encoding utf8` silently adds a BOM character, causing `python-dotenv` to read the first variable as `<BOM>DATABASE_URL` instead of `DATABASE_URL`. The README's creation command was updated to use `[System.IO.File]::WriteAllText()` which writes without BOM. If the app fails with `KeyError: 'DATABASE_URL'` despite the file existing, open it in VS Code and check the bottom-right status bar — "UTF-8 with BOM" means the file is corrupted; click it → "Save with Encoding" → "UTF-8".
 - **PowerShell line continuation**: The `\` bash syntax for multi-line commands doesn't work in PowerShell. Always use single-line `docker` commands on Windows.
 - **Changing `SECRET_KEY`** in production logs out all current sessions immediately.
 - **Duplicate RSVPs**: The system does not prevent a guest from submitting twice. Deduplication is manual (via the CSV export).
